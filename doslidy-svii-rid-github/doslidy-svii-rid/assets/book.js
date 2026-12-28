@@ -1,0 +1,25 @@
+// Друкована версія: ті самі дані D, ті самі функції engine.js
+const PG=[],gens=[];Object.entries(POS).forEach(([k,v])=>(gens[v.g]=gens[v.g]||[])[v.i]=k);const B=document.getElementById('b');
+// «11.1908» у тексті читається важко, тож місяць словом
+const MI='січні лютому березні квітні травні червні липні серпні вересні жовтні листопаді грудні'.split(' '),dw=s=>{const m=String(s).match(/^(\d{4})-(\d\d)$/);return m?`у ${MI[m[2]-1]} ${m[1]}`:dt(s)};
+const fst={ok:'документ',mid:'гіпотеза',fam:'зі слів родини',bad:'джерела розходяться'};
+// Діти з роками: брати й сестри прямих предків інакше в книжку не потрапили б
+const kid=k=>{const p=P[k],y=yr4(p.birth);return E(p.name.replace(/ \(.*/,'').split(' ')[0])+(y?` (${/^~/.test(p.birth)?'бл. ':''}${y})`:'')},yr4=s=>(String(s||'').match(/\d{4}/)||[''])[0];
+const kidsOf=(id,own)=>fams(id).filter(([m])=>own||!(m&&POS[m])).map(([,c])=>c.filter(k=>P[k].name!=='Жива особа')).filter(c=>c.length);
+const mateIn=id=>{const c=POS[id].c;return c?(P[c].father===id?P[c].mother:P[c].father):''};
+const bare=id=>{const p=P[id];return POS[id].g>1&&!p.note&&!p.birth&&!p.death&&!(p.facts||[]).length};
+const kidsT=id=>{const m=mateIn(id),lead=P[id].sex!=='f'||!m||bare(m),L=kidsOf(id,lead).flat();return L.length?` ${L.length>1?'Діти':P[L[0]].sex==='f'?'Донька':'Син'}: ${L.map(kid).join(', ')}.`:''};
+const only=g=>{const o=[];for(let i=0;i<g.length;i+=2){const b=[g[i],g[i+1]].filter(x=>x&&bare(x));if(!b.length)continue;const c=kidsOf(b[0],true).flat(),mt=b.length<2&&mateIn(b[0]);o.push(`<p>${b.map(x=>E(P[x].name)).join(' і ')}${mt?`. Подружжя: ${E(P[mt].name)}`:''}${c.length?`. ${c.length>1?'Діти':P[c[0]].sex==='f'?'Донька':'Син'}: ${c.map(kid).join(', ')}`:''}.</p>`)}return o.length?`<div class="man"><h3>Відомі лише імена</h3>${o.join('')}</div>`:''};
+const line=id=>{const p=P[id],F=(p.facts||[]).filter(f=>!['народження','смерть'].includes(f.type)).map(f=>`${f.type}: ${f.date?dt(f.date):f.value}`),b=(p.facts||[]).find(f=>f.type==='народження'),x=(p.facts||[]).find(f=>f.type==='смерть'),t=[];
+ if(b)t.push(`${p.sex==='f'?'Народилася':'Народився'} ${dw(b.date)} року (${fst[FT[b.status]]})`);if(x)t.push(`${p.sex==='f'?'померла':'помер'} ${dw(x.date)} року (${fst[FT[x.status]]})`);
+ return `<div class="man"><h3>${E(p.name)}</h3><small>${E(cap(rel(id)))}</small><p>${E(cap(t.join(', '))||'Дати життя ще невідомі')}.${F.length?' '+E(cap(F.join('; ')))+'.':''}${(s=>s.length?` Подружжя: ${s.map(([m])=>E(P[m].name)).join(', ')}.`:'')(fams(id).filter(([m])=>m&&!POS[m]))}${kidsT(id)}${p.note?' '+E(p.note)+(/[.!?]$/.test(p.note)?'':'.'):''}</p></div>`};
+PG.push(`<section class="cov"><h1>${E(D.title)}</h1><p>${E(D.place||'')}</p>${fan(null,6)}<p class="k">${'Січень Лютий Березень Квітень Травень Червень Липень Серпень Вересень Жовтень Листопад Грудень'.split(' ')[D.updated.split('-')[1]-1]} ${D.updated.slice(0,4)}</p></section>`);
+PG.push(`<section><h2>Що вдалося дізнатися</h2><p class="big">У дереві ${D.persons.length} ${pl(D.persons.length,'людина','людини','людей')} із ${GEN} поколінь. ${conclu()}.${rest()}</p>${candn()}${(D.finds||[]).map(f=>`<div class="man"><h3>${E(f.t)}</h3><p>${E(f.d)}</p></div>`).join('')}</section>`);
+PG.push(`<section class="fl on"><h2>Покоління за поколінням</h2>${gens.map((g,i)=>i?`<h4>${gn(i)}</h4>${g.filter(x=>x&&!bare(x)).map(line).join('')}${only(g)}`:line(g[0])).join('')}</section>`);
+const dk=r=>r.date.replace('~',''),DS=D.records.filter(r=>isDoc(r.id)).sort((a,b)=>dk(a)<dk(b)?-1:1),sr=r=>[r.source.archive,r.source.ref,r.source.image&&'зображення '+r.source.image].filter(Boolean).map(E).join(', '),V1=DS.filter(src),V0=DS.filter(r=>!src(r));
+if(V1.length)PG.push(`<section class="fl"><h2>Документи</h2>${V1.map(r=>`<div class="rec"><h3>${E(rname(r))}</h3><small>${[r.place,r.house&&'будинок '+r.house].filter(Boolean).map(E).join(', ')}</small>${img(r)}<p>${E(r.translation)}</p><small>${sr(r)}</small></div>`).join('')}</section>`);
+if(V0.length)PG.push(`<section class="fl"><h2>Записи без вирізки</h2><p>Їх знайдено в покажчиках або скан зберегти не вдалося.</p>${V0.map(r=>`<div class="man"><h3>${E(rname(r))}</h3><p>${E(r.translation)}</p><small>${sr(r)}</small></div>`).join('')}</section>`);
+const dotq=t=>t?E(t.replace(/[.\s]+$/,''))+'.':'',Q=(D.hypotheses||[]).map(h=>`<div class="man"><h3>${E(h.h)}</h3><p>${h.for?'За: '+dotq(h.for)+' ':''}${h.against?'Проти: '+dotq(h.against)+' ':''}${h.check?'Вирішить: '+dotq(h.check):''}</p></div>`).join('')+(D.questions||[]).map(q=>`<div class="man"><h3>${E(q.q)}</h3><p>${dotq(q.why)}</p></div>`).join(''),
+C=(D.changes||[]).map(c=>`<p>${E(c.what)}: ${c.old?`було «${E(c.old)}», `:''}стало «${E(c.new)}».</p>`).join(''),W=(D.log||[]).length>12?`<p>Журнал пошуку, ${D.log.length} ${pl(D.log.length,'запис','записи','записів')}, є на сторінці дерева у вкладці «Що далі».</p>`:(D.log||[]).map(l=>`<p>${E(l.book)}, ${E(l.years)}: ${E(l.result)}</p>`).join('');
+if(Q||C||W)PG.push(`<section class="fl">${Q?`<h2>Що ще не доведено</h2>${Q}`:''}${C?`<h2>Що змінилося в дереві</h2>${C}`:''}${W?`<h2>Де шукали</h2>${W}`:''}</section>`);
+B.innerHTML=PG.join('');
